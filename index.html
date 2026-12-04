@@ -13,11 +13,12 @@ header{background:var(--forest);color:white}nav,main,.hero{width:min(1120px,92%)
 button,.upload{display:inline-block;border:1px solid var(--emerald);border-radius:8px;padding:8px 12px;font:inherit;color:white;background:var(--emerald);cursor:pointer}button{background:white;color:var(--forest)}input[type=file]{max-width:100%;font:inherit}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #438847;outline-offset:4px}
 .table-wrap{overflow:auto;border:1px solid var(--sage);border-radius:12px;background:white}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:12px;border-bottom:1px solid var(--sage)}thead{background:var(--mint)}tbody tr:last-child td{border:0}
 #plano{margin-top:44px}.building{display:grid;gap:5px;padding:0;list-style:none}.building li{display:grid;grid-template-columns:110px 1fr auto;align-items:center;gap:14px;background:var(--mint);padding:15px 19px;border-inline:4px solid var(--emerald)}.building li:first-child{border-top:5px solid var(--forest);background:var(--sage);border-radius:16px 16px 0 0}.building li:nth-child(3){background:var(--lime)}.building li:last-child{background:var(--forest);color:white;border-radius:0 0 12px 12px}.building small{font-weight:650}.building p{margin:0}.building h3{margin:0;font-size:1rem}footer{margin-top:36px;color:var(--muted)}@media(max-width:640px){.building li{grid-template-columns:1fr;gap:4px}}
+#operaciones{margin-top:44px}.workspaces{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.workspaces button[aria-pressed=true]{background:var(--emerald);color:white}.workspace{background:var(--mint);border:1px solid var(--sage);border-radius:16px;padding:20px}.workspace h3{margin-top:0}.workspace label{display:block;font-weight:650}.workspace input,.workspace select{font:inherit;border:1px solid var(--emerald);background:white;color:var(--ink);border-radius:8px;padding:8px;margin:6px 0 12px;max-width:100%}.records{list-style:none;padding:0;margin:12px 0}.records li{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;background:white;border-left:4px solid var(--emerald);margin:6px 0;padding:12px;border-radius:6px;overflow-wrap:anywhere}.records button{flex-shrink:0}#incident-form{display:grid;max-width:460px}
 </style>
 </head>
 <body>
 <header>
-<nav aria-label="Navegación"><b>Beacon of the Eagle LLC</b><a href="#inventario">Inventario</a><a href="#plano">Plano</a></nav>
+<nav aria-label="Navegación"><b>Beacon of the Eagle LLC</b><a href="#inventario">Inventario</a><a href="#operaciones">Operaciones</a><a href="#plano">Plano</a></nav>
 <div class="hero"><h1>Nebula Shield</h1><p>Seguridad en la nube y redes</p></div>
 </header>
 <main>
@@ -32,6 +33,47 @@ button,.upload{display:inline-block;border:1px solid var(--emerald);border-radiu
 <article><strong class="metric" id="clear">0</strong>Sin hallazgos</article>
 </div>
 <div class="table-wrap"><table><thead><tr><th scope="col">Activo</th><th scope="col">Tipo</th><th scope="col">Región</th><th scope="col">Hallazgos</th></tr></thead><tbody id="assets"></tbody></table></div>
+</section>
+<section id="operaciones" aria-labelledby="ops-title">
+<h2 id="ops-title">Consola de operaciones</h2>
+<div class="workspaces" aria-label="Áreas de trabajo">
+<button data-view="hallazgos" aria-pressed="true">Hallazgos</button>
+<button data-view="red">Nube y redes</button>
+<button data-view="incidentes">Incidentes</button>
+<button data-view="auditoria">Auditoría</button>
+<button data-view="reportes">Reportes</button>
+</div>
+<div class="workspace" id="view-hallazgos">
+<h3>Hallazgos por activo</h3>
+<label for="finding-filter">Filtrar por activo, región o hallazgo</label>
+<input type="search" id="finding-filter" placeholder="Buscar hallazgos">
+<ul id="finding-list" class="records"></ul>
+</div>
+<div class="workspace" id="view-red" hidden>
+<h3>Distribución del inventario</h3>
+<p>Activos agrupados por región y tipo según el inventario cargado.</p>
+<ul id="region-list" class="records"></ul>
+</div>
+<div class="workspace" id="view-incidentes" hidden>
+<h3>Registro de incidentes</h3>
+<form id="incident-form">
+<label for="incident-title">Título</label><input id="incident-title" required maxlength="120">
+<label for="incident-severity">Severidad</label><select id="incident-severity"><option>Alta</option><option selected>Media</option><option>Baja</option></select>
+<button type="submit">Registrar incidente</button>
+</form>
+<ul id="incident-list" class="records"></ul>
+</div>
+<div class="workspace" id="view-auditoria" hidden>
+<h3>Actividad local</h3>
+<p>Registro de cambios del panel en este navegador.</p>
+<ol id="activity-list" class="records"></ol>
+</div>
+<div class="workspace" id="view-reportes" hidden>
+<h3>Exportar reporte</h3>
+<p>Descarga un archivo JSON con los activos, sus hallazgos, el registro de incidentes y la actividad del panel.</p>
+<button id="export-report">Descargar reporte JSON</button>
+</div>
+<p id="ops-status" role="status"></p>
 </section>
 <section id="plano" aria-labelledby="plan-title">
 <h2 id="plan-title">Plano arquitectónico A-01</h2><p>Corte vertical del sistema</p>
@@ -98,6 +140,7 @@ function render(assets) {
   document.getElementById("total").textContent = assets.length;
   document.getElementById("flagged").textContent = flagged;
   document.getElementById("clear").textContent = assets.length - flagged;
+  refreshOperations(assets);
 }
 
 file.addEventListener("change", async () => {
@@ -110,6 +153,7 @@ file.addEventListener("change", async () => {
     validate(assets);
     if (current !== selection) return;
     render(assets);
+    recordActivity("Inventario importado · " + assets.length + " activos");
     status.textContent = "Inventario importado. " + chosen.name;
   } catch (error) {
     if (current === selection) status.textContent = "No se pudo importar. " +
@@ -120,8 +164,137 @@ document.getElementById("reset").addEventListener("click", () => {
   selection += 1;
   file.value = "";
   render(sample);
+  recordActivity("Inventario de ejemplo restaurado");
   status.textContent = "Inventario de ejemplo con datos sintéticos.";
 });
+
+const lookup = id => document.getElementById(id);
+const opsStatus = lookup("ops-status");
+const storageKey = "nebula-shield-operations-v1";
+let activeAssets = sample;
+let operations = {incidents: [], activity: []};
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey));
+  if (saved && Array.isArray(saved.incidents) && Array.isArray(saved.activity)) operations = saved;
+} catch {
+  opsStatus.textContent = "Los registros locales no están disponibles.";
+}
+
+function recordActivity(action) {
+  operations.activity.unshift({action, date: new Date().toISOString()});
+  operations.activity = operations.activity.slice(0, 200);
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(operations));
+    opsStatus.textContent = "";
+  } catch {
+    opsStatus.textContent = "El navegador no guardó el cambio. Sigue disponible durante esta sesión.";
+  }
+  showActivity();
+}
+
+function item(text, button) {
+  const row = document.createElement("li");
+  const label = document.createElement("span");
+  label.textContent = text;
+  row.append(label);
+  if (button) row.append(button);
+  return row;
+}
+
+function showActivity() {
+  const rows = operations.activity.map(event =>
+    item(new Date(event.date).toLocaleString("es") + " · " + event.action));
+  lookup("activity-list").replaceChildren(...(rows.length ? rows : [item("Sin actividad registrada.")]));
+}
+
+function showIncidents() {
+  const rows = operations.incidents.map(incident => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = incident.closed ? "Reabrir" : "Resolver";
+    button.addEventListener("click", () => {
+      incident.closed = !incident.closed;
+      recordActivity((incident.closed ? "Incidente resuelto · " : "Incidente reabierto · ") + incident.title);
+      showIncidents();
+    });
+    return item(incident.title + " · " + incident.severity + " · " + (incident.closed ? "Resuelto" : "Abierto"), button);
+  });
+  lookup("incident-list").replaceChildren(...(rows.length ? rows : [item("Sin incidentes registrados.")]));
+}
+
+function showFindings() {
+  const query = lookup("finding-filter").value.trim().toLocaleLowerCase("es");
+  const rows = [];
+  for (const asset of activeAssets) {
+    const results = findings(asset);
+    const label = [asset.name, asset.region, ...results].join(" · ");
+    if (results.length && label.toLocaleLowerCase("es").includes(query)) rows.push(item(label));
+  }
+  lookup("finding-list").replaceChildren(...(rows.length ? rows : [item("Sin hallazgos para mostrar.")]));
+}
+
+function showRegions() {
+  const groups = new Map();
+  for (const asset of activeAssets) {
+    if (!groups.has(asset.region)) groups.set(asset.region, {storage: 0, database: 0, compute: 0});
+    groups.get(asset.region)[asset.kind] += 1;
+  }
+  const rows = Array.from(groups, ([region, counts]) => {
+    const types = Object.entries(counts).map(([kind, count]) => kinds[kind] + " " + count);
+    return item(region + " · " + types.join(" · "));
+  });
+  lookup("region-list").replaceChildren(...(rows.length ? rows : [item("Inventario vacío.")]));
+}
+
+function refreshOperations(assets) {
+  activeAssets = assets;
+  showFindings();
+  showRegions();
+}
+
+const viewButtons = Array.from(document.querySelectorAll("[data-view]"));
+for (const button of viewButtons) {
+  button.setAttribute("aria-pressed", String(button.dataset.view === "hallazgos"));
+  button.addEventListener("click", () => {
+    for (const control of viewButtons) {
+      const selected = control === button;
+      control.setAttribute("aria-pressed", String(selected));
+      lookup("view-" + control.dataset.view).hidden = !selected;
+    }
+  });
+}
+
+lookup("finding-filter").addEventListener("input", showFindings);
+lookup("incident-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const title = lookup("incident-title").value.trim();
+  if (!title) {
+    opsStatus.textContent = "Escribe el título del incidente.";
+    return;
+  }
+  operations.incidents.unshift({title, severity: lookup("incident-severity").value, closed: false});
+  recordActivity("Incidente registrado · " + title);
+  event.currentTarget.reset();
+  showIncidents();
+});
+lookup("export-report").addEventListener("click", () => {
+  recordActivity("Reporte JSON generado");
+  const report = {
+    generatedAt: new Date().toISOString(),
+    assets: activeAssets.map(asset => ({...asset, findings: findings(asset)})),
+    incidents: operations.incidents,
+    activity: operations.activity
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type: "application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "nebula-shield-report.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+showActivity();
+showIncidents();
 render(sample);
 </script>
 </body>
