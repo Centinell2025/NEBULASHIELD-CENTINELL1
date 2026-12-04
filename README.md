@@ -1,0 +1,29 @@
+# Nebula Shield
+
+Prototipo de seguridad en la nube y redes de Beacon of the Eagle LLC.
+
+Abre [index.html](index.html) en el navegador para usar la demo. Guarda el HTML localmente si estás viendo el código desde GitHub. La aplicación funciona con JavaScript sin depender de servicios externos.
+
+## Plano arquitectónico A-01
+
+| Nivel | Recinto | Función | Estado |
+| --- | --- | --- | --- |
+| Azotea | Observabilidad | Métricas, alertas y salud de los colectores. | Propuesto |
+| Planta 3 | Centro de control | Inventario, indicadores y hallazgos por activo. | Disponible |
+| Planta 2 | Sala de evaluación | Reglas de acceso público, cifrado y registro de auditoría. | Disponible |
+| Planta 1 | Recepción | Importación y validación de JSON. Colectores de solo lectura en una fase posterior. | JSON disponible |
+| Cimientos | Modelo de activos | Contrato de datos. Persistencia, aislamiento por organización y roles en una fase posterior. | Modelo disponible |
+
+El inventario recorre la recepción, la evaluación y el centro de control. La azotea queda reservada para observabilidad.
+
+## Inventario JSON
+
+Cada activo debe incluir `name`, `kind` (`storage`, `database` o `compute`), `region` y los valores booleanos `public`, `encrypted` y `logging`.
+
+```json
+[
+  {"name":"Operations database","kind":"database","region":"us-east-1","public":false,"encrypted":true,"logging":true}
+]
+```
+
+Las reglas dependen de los atributos declarados en el archivo. La aplicación opera localmente en el navegador.
