@@ -37,3 +37,21 @@ Las reglas dependen de los atributos declarados en el archivo. La aplicación op
 - **Reportes.** Exporta en JSON el inventario activo, los hallazgos, los incidentes y la actividad.
 
 El inventario importado dura hasta que se recarga la página. Los incidentes y la actividad se guardan en el almacenamiento local del navegador cuando está disponible. La consola funciona como prototipo de una sola sesión de navegador, con datos sintéticos al abrirla.
+
+## Ejecutar la versión full stack
+
+Con Python 3.10 o posterior, abre una terminal en el repositorio y ejecuta:
+
+```sh
+python server.py
+```
+
+Abre http://127.0.0.1:8080. El bloque **Espacio de trabajo en SQLite** permite cargar y guardar el inventario, los incidentes y la actividad. Al iniciar con una revisión existente, carga esa copia antes de editarla. Cada guardado crea una revisión y la API rechaza escrituras sobre revisiones antiguas.
+
+| Ruta | Función |
+| --- | --- |
+| `GET /api/health` | Estado y revisión |
+| `GET /api/workspace` | Leer copia persistida |
+| `PUT /api/workspace` | Guardar con validación y control de revisión |
+
+El servidor escucha únicamente en la interfaz local. Esta versión usa un espacio de trabajo por base de datos y aún requiere autenticación, autorización y aislamiento por organización para desplegarse como servicio multiempresa. GitHub Pages mantiene la versión estática y los datos sintéticos.
