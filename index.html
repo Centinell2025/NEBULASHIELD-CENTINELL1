@@ -37,14 +37,15 @@ button,.upload{display:inline-block;border:1px solid var(--emerald);border-radiu
 <section id="operaciones" aria-labelledby="ops-title">
 <h2 id="ops-title">Consola de operaciones</h2>
 <div class="workspaces" aria-label="Áreas de trabajo">
-<button data-view="hallazgos" aria-pressed="true">Hallazgos</button>
+<button data-view="hallazgos" aria-pressed="true">Respuesta</button>
 <button data-view="red">Nube y redes</button>
 <button data-view="incidentes">Incidentes</button>
 <button data-view="auditoria">Auditoría</button>
 <button data-view="reportes">Reportes</button>
 </div>
 <div class="workspace" id="view-hallazgos">
-<h3>Hallazgos por activo</h3>
+<h3>Cola de respuesta</h3>
+<p>Los activos de datos con acceso público aparecen primero. Cada hallazgo incluye una acción inicial de verificación.</p>
 <label for="finding-filter">Filtrar por activo, región o hallazgo</label>
 <input type="search" id="finding-filter" placeholder="Buscar hallazgos">
 <ul id="finding-list" class="records"></ul>
@@ -228,14 +229,35 @@ function showIncidents() {
   lookup("incident-list").replaceChildren(...(rows.length ? rows : [item("Sin incidentes registrados.")]));
 }
 
-function showFindings() {
-  const query = lookup("finding-filter").value.trim().toLocaleLowerCase("es");
-  const rows = [];
-  for (const asset of activeAssets) {
+function responseQueue(assets, query) {
+  return assets.flatMap(asset => {
     const results = findings(asset);
     const label = [asset.name, asset.region, ...results].join(" · ");
-    if (results.length && label.toLocaleLowerCase("es").includes(query)) rows.push(item(label));
-  }
+    if (!results.length || !label.toLocaleLowerCase("es").includes(query)) return [];
+    const [rank, level, action] = results.includes("Acceso público")
+      ? [0, "Alta", "Confirma si la exposición está autorizada y revisa los permisos con el propietario."]
+      : results.includes("Cifrado desactivado")
+        ? [1, "Media", "Confirma el requisito de cifrado con el propietario y documenta el cambio."]
+        : [2, "Baja", "Comprueba la configuración de auditoría y la recepción de registros."];
+    return [{asset, label, rank, level, action}];
+  }).sort((first, second) => first.rank - second.rank);
+}
+
+function showFindings() {
+  const query = lookup("finding-filter").value.trim().toLocaleLowerCase("es");
+  const queue = responseQueue(activeAssets, query);
+  const rows = queue.map(({asset, label, level, action}) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Preparar incidente";
+    button.addEventListener("click", () => {
+      viewButtons.find(control => control.dataset.view === "incidentes").click();
+      lookup("incident-title").value = (asset.name + " · " + findings(asset)[0]).slice(0, 120);
+      lookup("incident-severity").value = level;
+      lookup("incident-title").focus();
+    });
+    return item(level + " · " + label + " · " + action, button);
+  });
   lookup("finding-list").replaceChildren(...(rows.length ? rows : [item("Sin hallazgos para mostrar.")]));
 }
 
