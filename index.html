@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nebula Shield · Beacon of the Eagle LLC</title>
+<style>
+:root{color-scheme:light;--forest:#133c2e;--mint:#e7f8ed;--sage:#cedfd0;--emerald:#176346;--lime:#e2edbd;--ink:#18382b;--muted:#486456}
+*{box-sizing:border-box}body{margin:0;background:#f3f8f2;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--forest);color:white}nav,main,.hero{width:min(1120px,92%);margin:auto}nav{display:flex;gap:1em;flex-wrap:wrap;padding:18px 0;border-bottom:1px solid #729c88}nav b{margin-right:auto}nav a{color:#ddf7e5}
+.hero{padding:42px 0;background:radial-gradient(ellipse at 85% 100%,#236443,transparent 65%)}h1{font-size:clamp(2.6rem,8vw,5rem);letter-spacing:-.06em;margin:0}h2{margin:0}p{margin:.4em 0 1em}main{padding:32px 0 64px}
+.toolbar,.metrics{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}.metrics article{flex:1;min-width:160px;border-radius:14px;padding:18px;background:var(--mint);border:1px solid var(--sage)}.metrics article:nth-child(2){background:var(--lime)}.metrics article:nth-child(3){background:var(--sage)}strong.metric{display:block;font-size:2rem}
+button,.upload{display:inline-block;border:1px solid var(--emerald);border-radius:8px;padding:8px 12px;font:inherit;color:white;background:var(--emerald);cursor:pointer}button{background:white;color:var(--forest)}input[type=file]{max-width:100%;font:inherit}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #438847;outline-offset:4px}
+.table-wrap{overflow:auto;border:1px solid var(--sage);border-radius:12px;background:white}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:12px;border-bottom:1px solid var(--sage)}thead{background:var(--mint)}tbody tr:last-child td{border:0}
+#plano{margin-top:44px}.building{display:grid;gap:5px;padding:0;list-style:none}.building li{display:grid;grid-template-columns:110px 1fr auto;align-items:center;gap:14px;background:var(--mint);padding:15px 19px;border-inline:4px solid var(--emerald)}.building li:first-child{border-top:5px solid var(--forest);background:var(--sage);border-radius:16px 16px 0 0}.building li:nth-child(3){background:var(--lime)}.building li:last-child{background:var(--forest);color:white;border-radius:0 0 12px 12px}.building small{font-weight:650}.building p{margin:0}.building h3{margin:0;font-size:1rem}footer{margin-top:36px;color:var(--muted)}@media(max-width:640px){.building li{grid-template-columns:1fr;gap:4px}}
+</style>
+</head>
+<body>
+<header>
+<nav aria-label="Navegación"><b>Beacon of the Eagle LLC</b><a href="#inventario">Inventario</a><a href="#plano">Plano</a></nav>
+<div class="hero"><h1>Nebula Shield</h1><p>Seguridad en la nube y redes</p></div>
+</header>
+<main>
+<section id="inventario" aria-labelledby="inventory-title">
+<h2 id="inventory-title">Inventario y hallazgos</h2>
+<div class="toolbar"><label for="file">Importar inventario JSON</label><input id="file" type="file" accept=".json,application/json"><button id="reset" type="button">Restaurar ejemplo</button></div>
+<p id="status" role="status">Inventario de ejemplo con datos sintéticos.</p>
+<noscript>Activa JavaScript para evaluar el inventario en el navegador.</noscript>
+<div class="metrics" aria-label="Indicadores">
+<article><strong class="metric" id="total">0</strong>Activos</article>
+<article><strong class="metric" id="flagged">0</strong>Con hallazgos</article>
+<article><strong class="metric" id="clear">0</strong>Sin hallazgos</article>
+</div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Activo</th><th scope="col">Tipo</th><th scope="col">Región</th><th scope="col">Hallazgos</th></tr></thead><tbody id="assets"></tbody></table></div>
+</section>
+<section id="plano" aria-labelledby="plan-title">
+<h2 id="plan-title">Plano arquitectónico A-01</h2><p>Corte vertical del sistema</p>
+<ol class="building"><li><b>Azotea</b><div><h3>Observabilidad</h3><p>Métricas, alertas y salud de los colectores.</p></div><small>Propuesto</small></li>
+<li><b>Planta 3</b><div><h3>Centro de control</h3><p>Inventario, indicadores y hallazgos por activo.</p></div><small>Disponible</small></li>
+<li><b>Planta 2</b><div><h3>Sala de evaluación</h3><p>Reglas de acceso público, cifrado y registro de auditoría.</p></div><small>Disponible</small></li>
+<li><b>Planta 1</b><div><h3>Recepción</h3><p>Importación y validación de JSON. Colectores de solo lectura en una fase posterior.</p></div><small>JSON disponible</small></li>
+<li><b>Cimientos</b><div><h3>Modelo de activos</h3><p>Contrato de datos. Persistencia, aislamiento por organización y roles en una fase posterior.</p></div><small>Modelo disponible</small></li></ol>
+<p><b>Recorrido del inventario</b> · Recepción → Evaluación → Centro de control</p>
+</section>
+<footer>Prototipo local. El navegador procesa el archivo seleccionado.</footer>
+</main>
+<script>
+const sample = [
+  {name:"Informes de clientes",kind:"storage",region:"us-east-1",public:true,encrypted:true,logging:false},
+  {name:"Base de operaciones",kind:"database",region:"us-east-1",public:false,encrypted:false,logging:true},
+  {name:"Nodo de operaciones",kind:"compute",region:"us-east-2",public:false,encrypted:true,logging:true}
+];
+const kinds = {storage:"Almacenamiento",database:"Base de datos",compute:"Cómputo"};
+const status = document.getElementById("status");
+const file = document.getElementById("file");
+let selection = 0;
+
+function validate(assets) {
+  if (!Array.isArray(assets)) throw new Error("El inventario debe ser una lista JSON.");
+  assets.forEach((asset, index) => {
+    const valid = asset && typeof asset === "object" &&
+      ["name","region"].every(key => typeof asset[key] === "string" && asset[key].trim()) &&
+      Object.hasOwn(kinds, asset.kind) &&
+      ["public","encrypted","logging"].every(key => typeof asset[key] === "boolean");
+    if (!valid) throw new Error("Revisa los campos del activo " + (index + 1) + ".");
+  });
+}
+
+function findings(asset) {
+  const results = [];
+  const storesData = asset.kind === "storage" || asset.kind === "database";
+  if (storesData && asset.public) results.push("Acceso público");
+  if (storesData && !asset.encrypted) results.push("Cifrado desactivado");
+  if (!asset.logging) results.push("Registro de auditoría desactivado");
+  return results;
+}
+
+function render(assets) {
+  let flagged = 0;
+  const rows = assets.map(asset => {
+    const results = findings(asset);
+    if (results.length) flagged += 1;
+    const row = document.createElement("tr");
+    for (const value of [asset.name, kinds[asset.kind], asset.region, results.join(" · ") || "Sin hallazgos"]) {
+      const cell = row.insertCell();
+      cell.textContent = value;
+    }
+    return row;
+  });
+  if (!rows.length) {
+    const row = document.createElement("tr");
+    const cell = row.insertCell();
+    cell.colSpan = 4;
+    cell.textContent = "Inventario vacío.";
+    rows.push(row);
+  }
+  document.getElementById("assets").replaceChildren(...rows);
+  document.getElementById("total").textContent = assets.length;
+  document.getElementById("flagged").textContent = flagged;
+  document.getElementById("clear").textContent = assets.length - flagged;
+}
+
+file.addEventListener("change", async () => {
+  const chosen = file.files[0];
+  if (!chosen) return;
+  const current = ++selection;
+  try {
+    if (chosen.size > 2_000_000) throw new Error("El archivo debe pesar 2 MB o menos.");
+    const assets = JSON.parse(await chosen.text());
+    validate(assets);
+    if (current !== selection) return;
+    render(assets);
+    status.textContent = "Inventario importado. " + chosen.name;
+  } catch (error) {
+    if (current === selection) status.textContent = "No se pudo importar. " +
+      (error instanceof SyntaxError ? "El archivo contiene JSON inválido." : error.message);
+  }
+});
+document.getElementById("reset").addEventListener("click", () => {
+  selection += 1;
+  file.value = "";
+  render(sample);
+  status.textContent = "Inventario de ejemplo con datos sintéticos.";
+});
+render(sample);
+</script>
+</body>
+</html>
