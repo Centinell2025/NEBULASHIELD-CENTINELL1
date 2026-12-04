@@ -27,3 +27,13 @@ Cada activo debe incluir `name`, `kind` (`storage`, `database` o `compute`), `re
 ```
 
 Las reglas dependen de los atributos declarados en el archivo. La aplicación opera localmente en el navegador.
+
+## Consola de operaciones
+
+- **Hallazgos.** Filtra por activo, región o regla incumplida.
+- **Nube y redes.** Agrupa los activos del inventario por región y tipo.
+- **Incidentes.** Registra el título y la severidad, resuelve casos y vuelve a abrirlos.
+- **Auditoría.** Consulta los últimos 200 eventos de operación en este navegador.
+- **Reportes.** Exporta en JSON el inventario activo, los hallazgos, los incidentes y la actividad.
+
+El inventario importado dura hasta que se recarga la página. Los incidentes y la actividad se guardan en el almacenamiento local del navegador cuando está disponible. La consola funciona como prototipo de una sola sesión de navegador, con datos sintéticos al abrirla.
