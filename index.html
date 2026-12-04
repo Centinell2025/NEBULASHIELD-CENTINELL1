@@ -74,6 +74,12 @@ button,.upload{display:inline-block;border:1px solid var(--emerald);border-radiu
 <button id="export-report">Descargar reporte JSON</button>
 </div>
 <p id="ops-status" role="status"></p>
+<div class="workspace" id="server-panel">
+<h3>Espacio de trabajo en SQLite</h3>
+<p id="server-status" role="status">Modo navegador. Inicia el servidor de Nebula Shield para conectar la base de datos.</p>
+<button id="server-save" disabled>Guardar en SQLite</button>
+<button id="server-load" disabled>Cargar desde SQLite</button>
+</div>
 </section>
 <section id="plano" aria-labelledby="plan-title">
 <h2 id="plan-title">Plano arquitectónico A-01</h2><p>Corte vertical del sistema</p>
@@ -296,6 +302,67 @@ lookup("export-report").addEventListener("click", () => {
 showActivity();
 showIncidents();
 render(sample);
+
+let serverRevision = null;
+let workspaceLoaded = false;
+const serverStatus = lookup("server-status");
+const serverSave = lookup("server-save");
+const serverLoad = lookup("server-load");
+
+async function readWorkspace(apply) {
+  const response = await fetch("api/workspace", {cache: "no-store"});
+  if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
+    throw new Error("Servicio no disponible");
+  }
+  const data = await response.json();
+  if (apply && data.revision > 0) {
+    validate(data.snapshot.assets);
+    render(data.snapshot.assets);
+    operations = {incidents: data.snapshot.incidents, activity: data.snapshot.activity};
+    showIncidents();
+    showActivity();
+    status.textContent = "Inventario cargado desde SQLite.";
+  }
+  serverRevision = data.revision;
+  workspaceLoaded = apply || data.revision === 0;
+  serverStatus.textContent = data.revision
+    ? "SQLite conectado · revisión " + data.revision + (workspaceLoaded ? "" : " · carga la copia para editarla.")
+    : "SQLite conectado · todavía no hay una copia guardada.";
+}
+
+async function serverOperation(action) {
+  serverSave.disabled = true;
+  serverLoad.disabled = true;
+  try {
+    await action();
+  } catch (error) {
+    serverStatus.textContent = error.message;
+  } finally {
+    serverSave.disabled = !workspaceLoaded;
+    serverLoad.disabled = serverRevision === null;
+  }
+}
+
+serverLoad.addEventListener("click", () => {
+  if (confirm("¿Cargar la copia guardada y reemplazar los datos visibles en esta sesión?")) {
+    serverOperation(() => readWorkspace(true));
+  }
+});
+serverSave.addEventListener("click", () => serverOperation(async () => {
+  const response = await fetch("api/workspace", {
+    method: "PUT",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({revision: serverRevision, snapshot: {assets: activeAssets, ...operations}})
+  });
+  if (response.status === 409) throw new Error("La copia en SQLite cambió. Carga la revisión actual antes de guardar nuevamente.");
+  if (!response.ok) throw new Error("No se pudo guardar en SQLite.");
+  const data = await response.json();
+  serverRevision = data.revision;
+  serverStatus.textContent = "Espacio guardado · revisión " + serverRevision;
+}));
+if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
+  serverOperation(() => readWorkspace(false));
+}
 </script>
 </body>
 </html>
